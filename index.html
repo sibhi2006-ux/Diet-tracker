@@ -117,7 +117,12 @@ h2{font-size:18px;font-weight:800;margin:0 0 10px}
 .sync .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:1px}
 .dot.ok{background:var(--leaf)}.dot.err{background:var(--chil)}.dot.wait{background:var(--tur)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;padding-bottom:env(safe-area-inset-bottom)}
+.lifts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 6px}
+.lift{display:grid;justify-items:center;gap:3px;font-size:12px;color:var(--mute)}
+.lift i{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:block}
+.lift.on i{background:var(--leaf);border-color:var(--leaf)}
+.lift.now span{color:var(--ink);font-weight:700}
 nav.tabs button{border:0;background:none;padding:8px 0 6px;font-size:11px;font-weight:600;color:var(--mute);display:grid;justify-items:center;gap:2px;min-height:54px}
 nav.tabs button[aria-current=page]{color:var(--leaf)}
 nav.tabs svg{width:24px;height:24px}
@@ -126,10 +131,9 @@ nav.tabs svg{width:24px;height:24px}
 </head>
 <body>
 <header class="pad" id="hdr">
-  <div id="hToday">
-    <div class="seg" role="group" aria-label="Day type"><button id="tStd" aria-pressed="true">Standard day</button><button id="tSoc" class="soc" aria-pressed="false">Social day</button></div>
-    <div class="datebar"><button class="nav" id="prev" aria-label="Previous day">‹</button><div class="d" id="dlabel"></div><button class="nav" id="next" aria-label="Next day">›</button></div>
-  </div>
+  <div id="hBody" hidden><div class="ptitle">Body</div></div>
+  <div id="hSeg"><div class="seg" role="group" aria-label="Day type"><button id="tStd" aria-pressed="true">Standard day</button><button id="tSoc" class="soc" aria-pressed="false">Social day</button></div></div>
+  <div id="hDate"><div class="datebar"><button class="nav" id="prev" aria-label="Previous day">‹</button><div class="d" id="dlabel"></div><button class="nav" id="next" aria-label="Next day">›</button></div></div>
   <div id="hProg" hidden><div class="ptitle">Progress</div></div>
 </header>
 
@@ -161,11 +165,24 @@ nav.tabs svg{width:24px;height:24px}
     </form>
   </div>
 
-  <div class="meal">
-    <div class="mh"><h3>Body</h3></div>
-    <label class="toggle"><input type="checkbox" id="trained"><span>Lifted today</span></label>
-    <div class="field"><label for="weight">Morning weight (kg)</label><input type="number" id="weight" inputmode="decimal" min="40" max="150" step="0.1"></div>
+</section>
+
+<section id="vBody" class="pad" hidden>
+  <div class="meal" style="margin-top:8px">
+    <div class="mh"><h3>Training</h3></div>
+    <label class="toggle"><input type="checkbox" id="trained"><span id="trainedLab">Lifted today</span></label>
   </div>
+  <div class="meal">
+    <div class="mh"><h3>Weight</h3></div>
+    <div class="field"><label for="weight">Morning weight (kg)<div class="note" style="margin:2px 0 0">After the toilet, before food or water</div></label><input type="number" id="weight" inputmode="decimal" min="40" max="150" step="0.1"></div>
+  </div>
+  <div class="card">
+    <h2>Lifting, last 14 days</h2>
+    <div class="lifts" id="lifts"></div>
+    <div class="stats" id="bstats"></div>
+  </div>
+  <div class="card" id="wtBox" hidden><h2>Weight trend</h2><div class="fig" id="wfig"></div></div>
+  <p class="note" id="wtEmpty">Log a morning weight on two days and your trend line appears here.</p>
 </section>
 
 <section id="vProg" class="pad" hidden>
@@ -191,7 +208,6 @@ nav.tabs svg{width:24px;height:24px}
     <div class="stats" id="stats"></div>
   </div>
 
-  <div class="card" id="wtBox" hidden><h2>Weight</h2><div class="fig" id="wfig"></div></div>
 
   <div class="card sync">
     <h2>Google Sheet sync</h2>
@@ -206,6 +222,7 @@ nav.tabs svg{width:24px;height:24px}
 
 <nav class="tabs" aria-label="Sections">
   <button id="tabToday" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Today</button>
+  <button id="tabBody"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Body</button>
   <button id="tabProg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>Progress</button>
 </nav>
 
@@ -279,11 +296,14 @@ function week(){
 }
 
 // ---------- Today
-function renderToday(){
-  const k=S.cur,d=day(k),P=PLANS[d.type],t=totals(d),soc=d.type==="social";
-  const dt=parseKey(k);
+function renderDate(){
+  const k=S.cur,dt=parseKey(k);
   $("dlabel").innerHTML=(k===today()?"Today":k===addDays(today(),-1)?"Yesterday":dt.toLocaleDateString("en-IN",{weekday:"long"}))+"<small>"+dt.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+"</small>";
   $("next").disabled=k>=today();
+}
+function renderToday(){
+  const k=S.cur,d=day(k),P=PLANS[d.type],t=totals(d),soc=d.type==="social";
+  renderDate();
   $("tStd").setAttribute("aria-pressed",!soc);$("tSoc").setAttribute("aria-pressed",soc);
   $("vToday").classList.toggle("socmode",soc);
   $("tk").textContent=fmt(t.k);$("tkT").textContent="/ "+fmt(t.T.k)+" kcal";
@@ -302,8 +322,24 @@ function renderToday(){
   $("custList").innerHTML=(d.custom||[]).map((c,i)=>'<div class="cust"><span class="n">'+esc(c.name)+'<small>'+fmt(num(c.k))+' kcal · P '+Math.round(num(c.p))+' · C '+Math.round(num(c.c))+' · F '+Math.round(num(c.f))+' · Fi '+Math.round(num(c.fi))+'</small></span><button class="del" data-del="'+i+'" aria-label="Remove '+esc(c.name)+'">×</button></div>').join("");
   const chip=(x,i,g)=>'<button type="button" data-g="'+g+'" data-i="'+i+'">'+x[0]+'</button>';
   $("presets").innerHTML=(soc?'<div class="lab">Food (rough restaurant estimates)</div>'+FOOD.map((x,i)=>chip(x,i,"f")).join("")+'<div class="lab">Drinks</div>'+DRINK.map((x,i)=>chip(x,i,"d")).join(""):'<div class="lab">Quick add</div>'+FOOD.slice(6,12).map((x,i)=>chip(x,i+6,"f")).join("")+DRINK.slice(0,4).map((x,i)=>chip(x,i,"d")).join(""));
+}
+
+// ---------- Body
+function renderBody(){
+  const k=S.cur,d=day(k);renderDate();
   $("trained").checked=!!d.trained;
+  $("trainedLab").textContent=k===today()?"Lifted today":"Lifted this day";
   if(document.activeElement!==$("weight"))$("weight").value=d.weight?Number(d.weight).toFixed(1):"";
+  const end=today();let h="",n7=0;
+  for(let i=13;i>=0;i--){const kk=addDays(end,-i),dd=S.days[kk],on=!!(dd&&dd.trained);if(i<7&&on)n7++;
+    h+='<div class="lift'+(on?" on":"")+(kk===end?" now":"")+'"><i></i><span>'+parseKey(kk).getDate()+'</span></div>'}
+  $("lifts").innerHTML=h;
+  const ws=Object.keys(S.days).sort().filter(x=>S.days[x].weight);
+  const last=ws.length?Number(S.days[ws[ws.length-1]].weight):null,first=ws.length?Number(S.days[ws[0]].weight):null;
+  const st=[["Sessions (7d)",n7+" / 4"],["Latest weight",last?last.toFixed(1)+" kg":"–"],["Change since first",ws.length>1?((last-first>0?"+":"")+(last-first).toFixed(1)+" kg"):"–"],["Weigh-ins logged",String(ws.length)]];
+  $("bstats").innerHTML=st.map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>').join("");
+  $("wtEmpty").hidden=ws.length>=2;
+  drawWeight();
 }
 
 // ---------- Progress
@@ -330,7 +366,7 @@ function renderProg(){
   if(logged(S.days[end])&&S.days[end].type==="social")soc7++;
   const st=[["Days logged (7d)",w?w.lg+" / "+w.n:"0"],["Avg kcal (full days)",w&&w.avg?fmt(w.avg):"–"],["Avg protein",full?fmt(mac.p/full)+" g":"–"],["Avg fat / fibre",full?fmt(mac.f/full)+" / "+fmt(mac.fi/full)+" g":"–"],["Social days (7d)",soc7+" / 2"],["Sessions (7d)",w?String(w.tr):"0"]];
   $("stats").innerHTML=st.map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>').join("");
-  drawWeight();renderSync();
+  renderSync();
 }
 let wro=null;
 function drawWeight(){
@@ -345,7 +381,7 @@ function drawWeight(){
     s.innerHTML='<svg><polyline points="'+pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")+'" fill="none" stroke="var(--leaf)" stroke-width="2.5" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3" fill="var(--leaf)"/>').join("")+'<text x="'+(X(last[0])+8)+'" y="'+(Y(last[1])+4)+'" style="fill:var(--ink);font-weight:600">'+last[1].toFixed(1)+'</text><text x="'+ml+'" y="'+(H-3)+'">'+lab(pts[0][0])+'</text><text x="'+(W-mr)+'" y="'+(H-3)+'" text-anchor="end">'+lab(last[0])+'</text></svg>'};
   if(wro)wro.disconnect();wro=new ResizeObserver(draw);wro.observe(s);
 }
-function render(){if(S.tab==="today")renderToday();else renderProg()}
+function render(){if(S.tab==="today")renderToday();else if(S.tab==="body")renderBody();else renderProg()}
 
 // ---------- editing & storage
 function persist(){LS.set("rt.days",S.days);LS.set("rt.pending",[...S.pending])}
@@ -417,10 +453,12 @@ $("custForm").addEventListener("submit",e=>{e.preventDefault();
   const c={name:name.slice(0,60),k,p:num($("cP").value),c:num($("cC").value),f:num($("cF").value),fi:num($("cFi").value)};
   edit(d=>{d.custom=[...(d.custom||[]),c]});["cName","cK","cP","cC","cF","cFi"].forEach(id=>$(id).value="");});
 ["cName","cK"].forEach(id=>$(id).addEventListener("input",()=>{$("cErr").textContent=""}));
-function show(tab){S.tab=tab;const t=tab==="today";$("vToday").hidden=!t;$("vProg").hidden=t;$("hToday").hidden=!t;$("hProg").hidden=t;
-  $("tabToday").toggleAttribute("aria-current",t);$("tabProg").toggleAttribute("aria-current",!t);if(t)$("tabToday").setAttribute("aria-current","page");else $("tabProg").setAttribute("aria-current","page");
+function show(tab){S.tab=tab;
+  $("vToday").hidden=tab!=="today";$("vBody").hidden=tab!=="body";$("vProg").hidden=tab!=="prog";
+  $("hSeg").hidden=tab!=="today";$("hDate").hidden=tab==="prog";$("hBody").hidden=tab!=="body";$("hProg").hidden=tab!=="prog";
+  [["tabToday","today"],["tabBody","body"],["tabProg","prog"]].forEach(([id,t])=>{if(t===tab)$(id).setAttribute("aria-current","page");else $(id).removeAttribute("aria-current")});
   window.scrollTo(0,0);render()}
-$("tabToday").onclick=()=>show("today");$("tabProg").onclick=()=>show("prog");
+$("tabToday").onclick=()=>show("today");$("tabBody").onclick=()=>show("body");$("tabProg").onclick=()=>show("prog");
 $("cal").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;S.cur=b.dataset.k;show("today")};
 $("sUrl").value=S.cfg.url||"";$("sKey").value=S.cfg.key||"";
 $("sSave").onclick=async()=>{
