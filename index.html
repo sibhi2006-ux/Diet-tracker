@@ -138,6 +138,12 @@ nav.tabs svg{width:24px;height:24px}
 .big{font-weight:800;font-size:34px;letter-spacing:-.02em;line-height:1.1}
 .big span{font-size:16px;font-weight:600;color:var(--mute)}
 .lbm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
+.hv{font-size:13px;color:var(--mute);padding:0 0 10px;margin-top:-4px}
+.hv b{color:var(--leaf)}
+.wl .r{grid-template-columns:minmax(0,1fr) auto auto}
+.lift-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.lift-row small{color:var(--mute);font-size:12px}
+.lift-row .e{text-align:right;font-weight:700;white-space:nowrap}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -184,6 +190,7 @@ nav.tabs svg{width:24px;height:24px}
   <div class="meal" style="margin-top:8px">
     <div class="mh"><h3>Training</h3></div>
     <label class="toggle"><input type="checkbox" id="trained"><span id="trainedLab">Lifted today</span></label>
+    <div class="hv" id="hvDay" hidden></div>
   </div>
   <div class="meal">
     <div class="mh"><h3>Weight</h3></div>
@@ -193,6 +200,15 @@ nav.tabs svg{width:24px;height:24px}
     <h2>Lifting, last 14 days</h2>
     <div class="lifts" id="lifts"></div>
     <div class="stats" id="bstats"></div>
+  </div>
+  <div class="card" id="stBox" hidden>
+    <h2>Strength (from Hevy)</h2>
+    <div class="stats" id="stStats" style="margin-top:0"></div>
+    <h2 style="margin-top:16px;font-size:15px">Main lifts, best set</h2>
+    <div id="stLifts"></div>
+    <p class="note">Estimated 1-rep max from your best working set (weight × (1 + reps/30)), last 4 weeks against the 4 weeks before. Rising while you recomp means you're keeping or building muscle.</p>
+    <h2 style="margin-top:16px;font-size:15px">Recent workouts</h2>
+    <div id="stRecent" class="iblist wl" style="margin-top:0"></div>
   </div>
   <div class="card" id="ibBox">
     <h2>InBody scans</h2>
@@ -291,9 +307,10 @@ const fmt=n=>Math.round(n).toLocaleString("en-IN");
 const num=v=>{const n=Number(v);return isFinite(n)&&n>0?n:0};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 
-const S={days:LS.get("rt.days",{}),pending:new Set(LS.get("rt.pending",[])),cfg:LS.get("rt.cfg",{url:"",key:""}),cur:today(),tab:"today",syncing:false,timer:null};
+const S={workouts:LS.get("rt.workouts",[]),days:LS.get("rt.days",{}),pending:new Set(LS.get("rt.pending",[])),cfg:LS.get("rt.cfg",{url:"",key:""}),cur:today(),tab:"today",syncing:false,timer:null};
 const blank=k=>({date:k,type:"standard",checked:[],custom:[],trained:false,weight:null,updatedAt:""});
 const day=k=>{const d=S.days[k];return d?Object.assign(blank(k),d):blank(k)};
+const didLift=d=>!!d&&(!!d.trained||!!(d.hevy&&d.hevy.n>0));
 const logged=d=>!!d&&((d.checked&&d.checked.length)||(d.custom&&d.custom.length)||d.trained||d.weight);
 
 function totals(d){
@@ -306,7 +323,7 @@ function totals(d){
 function parts(d){const t=totals(d);return {t,protein:t.p>=t.T.p*0.9,cal:t.k>=t.T.k*0.85&&t.k<=t.T.k*1.1}}
 function dayScore(d){
   if(!logged(d))return null;const p=parts(d);
-  return 0.45*Math.min(1,p.t.p/(p.t.T.p*0.9))+0.35*(p.cal?1:Math.max(0,1-Math.abs(p.t.k-p.t.T.k)/p.t.T.k*2))+0.2*(d.trained?1:0.4);
+  return 0.45*Math.min(1,p.t.p/(p.t.T.p*0.9))+0.35*(p.cal?1:Math.max(0,1-Math.abs(p.t.k-p.t.T.k)/p.t.T.k*2))+0.2*(didLift(d)?1:0.4);
 }
 function firstLogged(){return Object.keys(S.days).filter(k=>logged(S.days[k])).sort()[0]||null}
 function week(){
@@ -315,11 +332,12 @@ function week(){
   let pro=0,cal=0,tr=0,soc=0,kc=0,lg=0,dP=0,dC=0,past=0,n=0;
   for(let k=start;k<=end;k=addDays(k,1)){n++;
     const d=S.days[k],isT=k===end;
+    if(didLift(d))tr++;
     if(!logged(d)){if(!isT){dP++;dC++}continue}
     lg++;const p=parts(day(k));
     if(p.protein)pro++;if(p.cal)cal++;
     if(!isT||p.protein)dP++;if(!isT||p.cal)dC++;
-    if(d.trained)tr++;if(d.type==="social")soc++;if(!isT){kc+=p.t.k;past++}}
+    if(d.type==="social")soc++;if(!isT){kc+=p.t.k;past++}}
   const trT=Math.max(1,Math.round(4*n/7)),sP=dP?pro/dP:null,sC=dC?cal/dC:null,sT=Math.min(1,tr/trT);
   const ps=[[sP,.45],[sC,.35],[sT,.2]].filter(x=>x[0]!=null),ws=ps.reduce((a,x)=>a+x[1],0);
   const score=dP||dC?Math.round(100*ps.reduce((a,x)=>a+x[0]*x[1],0)/ws):null;
@@ -358,11 +376,13 @@ function renderToday(){
 // ---------- Body
 function renderBody(){
   const k=S.cur,d=day(k);renderDate();
-  $("trained").checked=!!d.trained;
+  const hv=d.hevy&&d.hevy.n>0?d.hevy:null;
+  $("trained").checked=!!d.trained||!!hv;$("trained").disabled=!!hv;
+  $("hvDay").hidden=!hv;if(hv)$("hvDay").innerHTML="<b>Logged in Hevy</b> · "+esc(hv.title)+(hv.min?" · "+hv.min+" min":"")+(hv.sets?" · "+hv.sets+" sets":"")+(hv.vol?" · "+fmt(hv.vol)+" kg":"");
   $("trainedLab").textContent=k===today()?"Lifted today":"Lifted this day";
   if(document.activeElement!==$("weight"))$("weight").value=d.weight?Number(d.weight).toFixed(1):"";
   const end=today();let h="",n7=0;
-  for(let i=13;i>=0;i--){const kk=addDays(end,-i),dd=S.days[kk],on=!!(dd&&dd.trained);if(i<7&&on)n7++;
+  for(let i=13;i>=0;i--){const kk=addDays(end,-i),dd=S.days[kk],on=didLift(dd);if(i<7&&on)n7++;
     h+='<div class="lift'+(on?" on":"")+(kk===end?" now":"")+'"><i></i><span>'+parseKey(kk).getDate()+'</span></div>'}
   $("lifts").innerHTML=h;
   const ws=Object.keys(S.days).sort().filter(x=>S.days[x].weight);
@@ -370,6 +390,7 @@ function renderBody(){
   const st=[["Sessions (7d)",n7+" / 4"],["Latest weight",last?last.toFixed(1)+" kg":"–"],["Change since first",ws.length>1?((last-first>0?"+":"")+(last-first).toFixed(1)+" kg"):"–"],["Weigh-ins logged",String(ws.length)]];
   $("bstats").innerHTML=st.map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>').join("");
   $("wtEmpty").hidden=ws.length>=2;
+  renderStrength();
   renderInbody();
   renderLean();
   drawWeight();
@@ -387,6 +408,23 @@ function lineChart(el,pts,col,suf,dig,yr){
 const scanList=()=>Object.keys(S.days).sort().filter(k=>S.days[k].inbody).map(k=>{const r=Object.assign({date:k},S.days[k].inbody);r.lean=(r.w&&r.f)?Math.round(r.w*(1-r.f/100)*10)/10:(r.lk||null);return r});
 const scanLab=k=>parseKey(k).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
 const chg=(a,b,u,good)=>{if(a==null||b==null)return"";const d=a-b,c=(Math.abs(d)<0.05||good==="none")?"":(good==="down"?(d<0?"var(--leaf)":"var(--chil)"):(d>0?"var(--leaf)":"var(--chil)"));return'<div class="k" style="color:'+(c||"var(--mute)")+'">'+(Math.abs(d)<0.05?"no change":(d>0?"+":"")+d.toFixed(1)+u)+'</div>'};
+function renderStrength(){
+  const W=(S.workouts||[]).filter(w=>w&&/^\d{4}-\d{2}-\d{2}$/.test(w.date));
+  $("stBox").hidden=!W.length;if(!W.length)return;
+  const end=today(),since=n=>W.filter(w=>w.date>addDays(end,-n)),w7=since(7),w28=since(28),p7=W.filter(w=>w.date>addDays(end,-14)&&w.date<=addDays(end,-7));
+  const vol=a=>a.reduce((x,w)=>x+w.volume,0),avgMin=w28.length?Math.round(w28.reduce((x,w)=>x+w.minutes,0)/w28.length):0;
+  const dv=vol(w7)-vol(p7);
+  const st=[["Sessions (7d)",w7.length+" / 4"],["Sessions (4 weeks)",String(w28.length)],["Volume (7d)",fmt(vol(w7))+" kg",p7.length?'<div class="k" style="color:'+(dv>=0?"var(--leaf)":"var(--chil)")+'">'+(dv>=0?"+":"")+fmt(dv)+" vs week before</div>":""],["Avg session",avgMin?avgMin+" min":"–"]];
+  $("stStats").innerHTML=st.map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div>'+(s[2]||"")+'</div>').join("");
+  const cnt={},bestIn=(name,from,to)=>{let b=null;W.forEach(w=>{if(w.date<=from||w.date>to)return;(w.best||[]).forEach(x=>{if(x[0]===name&&(!b||x[3]>b[3]))b=x})});return b};
+  W.filter(w=>w.date>addDays(end,-90)).forEach(w=>(w.best||[]).forEach(x=>{cnt[x[0]]=(cnt[x[0]]||0)+1}));
+  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,6);
+  $("stLifts").innerHTML=top.length?top.map(n=>{const now=bestIn(n,addDays(end,-28),end),prev=bestIn(n,addDays(end,-56),addDays(end,-28)),cur=now||bestIn(n,"0000-00-00",end);
+    const d=now&&prev?now[3]-prev[3]:null,col=d==null||Math.abs(d)<0.5?"var(--mute)":d>0?"var(--leaf)":"var(--chil)";
+    return '<div class="lift-row"><span>'+esc(n)+'<small><br>'+(cur?cur[1]+" kg × "+cur[2]+(now?"":" (over 4 weeks ago)"):"")+'</small></span><span class="e">'+(cur?cur[3].toFixed(1)+" kg":"–")+'<small style="display:block;color:'+col+'">'+(d==null?"":Math.abs(d)<0.5?"same":(d>0?"+":"")+d.toFixed(1)+" kg")+'</small></span></div>'}).join(""):'<p class="note">No weighted sets yet.</p>';
+  const lab=k=>parseKey(k).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  $("stRecent").innerHTML=W.slice(-5).reverse().map(w=>'<div class="r"><span>'+lab(w.date)+' · '+esc(w.title)+'</span><span>'+(w.minutes?w.minutes+" min":"")+'</span><span>'+fmt(w.volume)+' kg</span></div>').join("");
+}
 function renderInbody(){
   const scans=scanList();
   $("ibEmpty").hidden=scans.length>0;$("ibStats").hidden=$("ibFig").hidden=$("ibList").hidden=!scans.length;
@@ -465,14 +503,15 @@ function edit(fn){
 function row(k){
   const d=day(k),t=totals(d);
   return {date:k,type:d.type,kcal:Math.round(t.k),kcal_target:t.T.k,protein_g:Math.round(t.p),protein_target:t.T.p,carbs_g:Math.round(t.c),fat_g:Math.round(t.f),fibre_g:Math.round(t.fi),
-    custom_kcal:Math.round(t.ck),custom_items:(d.custom||[]).map(c=>c.name).join("; "),lifted:d.trained?"yes":"no",weight_kg:d.weight||"",score:Math.round((dayScore(d)||0)*100),
+    custom_kcal:Math.round(t.ck),custom_items:(d.custom||[]).map(c=>c.name).join("; "),lifted:didLift(d)?"yes":"no",weight_kg:d.weight||"",score:Math.round((dayScore(d)||0)*100),
     items_ticked:t.done+"/"+t.n,checked_ids:(d.checked||[]).join("|"),custom_json:JSON.stringify(d.custom||[]),updated_at:d.updatedAt};
 }
 function fromRow(r){
   let custom=[];try{custom=JSON.parse(r.custom_json||"[]")}catch(e){}
   custom=Array.isArray(custom)?custom.filter(c=>c&&typeof c.name==="string").map(c=>({name:c.name.slice(0,60),k:num(c.k),p:num(c.p),c:num(c.c),f:num(c.f),fi:num(c.fi)})):[];
   const ib=(num(r.inbody_weight)||num(r.inbody_fat_pct))?{w:num(r.inbody_weight)||null,f:num(r.inbody_fat_pct)||null,fk:num(r.inbody_fat_kg)||null,lk:num(r.inbody_lean_kg)||null,smm:num(r.inbody_smm)||null,vf:num(r.inbody_visceral)||null,src:String(r.inbody_source||"").slice(0,40)}:null;
-  return {date:String(r.date),type:r.type==="social"?"social":"standard",checked:String(r.checked_ids||"").split("|").filter(x=>ITEMS[x]),custom,trained:r.lifted==="yes",weight:num(r.weight_kg)||null,updatedAt:String(r.updated_at||""),inbody:ib};
+  const hv=num(r.hevy_workouts)?{n:num(r.hevy_workouts),title:String(r.hevy_title||"Workout").slice(0,80),min:num(r.hevy_minutes),sets:num(r.hevy_sets),vol:num(String(r.hevy_volume_kg||"").replace(/,/g,""))}:null;
+  return {date:String(r.date),type:r.type==="social"?"social":"standard",checked:String(r.checked_ids||"").split("|").filter(x=>ITEMS[x]),custom,trained:r.lifted==="yes"&&!hv,weight:num(r.weight_kg)||null,updatedAt:String(r.updated_at||""),inbody:ib,hevy:hv};
 }
 function setStatus(t,cls){
   const ok=S.cfg.url&&S.cfg.key;
@@ -501,7 +540,10 @@ async function pull(){
   let changed=0;
   for(const rr of j.days||[]){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(rr.date)))continue;const d=fromRow(rr),l=S.days[d.date];
     if(l&&JSON.stringify(l.inbody||null)!==JSON.stringify(d.inbody)){l.inbody=d.inbody;changed++}
+    if(l&&JSON.stringify(l.hevy||null)!==JSON.stringify(d.hevy)){l.hevy=d.hevy;changed++}
     if(S.pending.has(d.date))continue;if(!l||String(d.updatedAt)>String(l.updatedAt||"")){S.days[d.date]=d;changed++}}
+  if(Array.isArray(j.workouts)){const w=j.workouts.filter(x=>x&&x.date).map(x=>({date:String(x.date),title:String(x.title||"Workout").slice(0,80),minutes:num(x.minutes),sets:num(x.sets),volume:num(x.volume),best:Array.isArray(x.best)?x.best.filter(b=>Array.isArray(b)&&b.length===4).map(b=>[String(b[0]).slice(0,60),num(b[1]),num(b[2]),num(b[3])]):[]}));
+    if(JSON.stringify(w)!==JSON.stringify(S.workouts)){S.workouts=w;LS.set("rt.workouts",w);changed++}}
   if(changed){persist();render()}
   return (j.days||[]).length;
 }
