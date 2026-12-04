@@ -130,6 +130,14 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(i
 nav.tabs button{border:0;background:none;padding:8px 0 6px;font-size:11px;font-weight:600;color:var(--mute);display:grid;justify-items:center;gap:2px;min-height:54px}
 nav.tabs button[aria-current=page]{color:var(--leaf)}
 nav.tabs svg{width:24px;height:24px}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gear{position:relative;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-content:center;color:var(--ink)}
+.gear svg{width:22px;height:22px}
+.gear .dot{position:absolute;top:7px;right:7px;margin:0;width:9px;height:9px;border:2px solid var(--card);box-sizing:content-box}
+.done{border:0;background:none;color:var(--leaf);font-weight:700;font-size:17px;min-height:44px;padding:0 4px}
+.big{font-weight:800;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+.big span{font-size:16px;font-weight:600;color:var(--mute)}
+.lbm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -138,7 +146,8 @@ nav.tabs svg{width:24px;height:24px}
   <div id="hBody" hidden><div class="ptitle">Body</div></div>
   <div id="hSeg"><div class="seg" role="group" aria-label="Day type"><button id="tStd" aria-pressed="true">Standard day</button><button id="tSoc" class="soc" aria-pressed="false">Social day</button></div></div>
   <div id="hDate"><div class="datebar"><button class="nav" id="prev" aria-label="Previous day">‹</button><div class="d" id="dlabel"></div><button class="nav" id="next" aria-label="Next day">›</button></div></div>
-  <div id="hProg" hidden><div class="ptitle">Progress</div></div>
+  <div id="hProg" hidden><div class="trow"><div class="ptitle">Progress</div><button class="gear" id="openSet" aria-label="Sync settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="dot" id="gdot"></span></button></div></div>
+  <div id="hSet" hidden><div class="trow"><div class="ptitle">Sync settings</div><button class="done" id="closeSet">Done</button></div></div>
 </header>
 
 <main>
@@ -193,6 +202,13 @@ nav.tabs svg{width:24px;height:24px}
     <div id="ibList" class="iblist"></div>
     <p class="note" id="ibEmpty">No scans yet. They arrive here automatically after you close the InBody app, once the Shortcut is set up.</p>
   </div>
+  <div class="card" id="lbBox" hidden>
+    <h2>Lean body mass</h2>
+    <div class="lbm"><div class="big" id="lbNow">–</div><div class="note" id="lbWhen" style="margin:0;text-align:right"></div></div>
+    <div class="stats" id="lbStats"></div>
+    <div class="fig" id="lbFig" style="margin-top:12px"></div>
+    <p class="note">Worked out from each scan: weight × (1 − body fat %). It's everything that isn't fat (muscle, water, bone, organs), so in a recomp you want it flat or rising while body fat falls.</p>
+  </div>
   <div class="card" id="wtBox" hidden><h2>Weight trend</h2><div class="fig" id="wfig"></div></div>
   <p class="note" id="wtEmpty">Log a morning weight on two days and your trend line appears here.</p>
 </section>
@@ -221,8 +237,11 @@ nav.tabs svg{width:24px;height:24px}
   </div>
 
 
-  <div class="card sync">
-    <h2>Google Sheet sync</h2>
+</section>
+
+<section id="vSet" class="pad" hidden>
+  <div class="card sync" style="margin-top:4px">
+    <h2>Google Sheet</h2>
     <div><span class="dot" id="sdot"></span><span id="stext">Not set up</span></div>
     <label>Sync link (Apps Script web app URL)<input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <label>Sync key<input id="sKey" placeholder="rt_…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -352,28 +371,48 @@ function renderBody(){
   $("bstats").innerHTML=st.map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>').join("");
   $("wtEmpty").hidden=ws.length>=2;
   renderInbody();
+  renderLean();
   drawWeight();
 }
 
+const ROs={};
+function lineChart(el,pts,col,suf,dig,yr){
+  if(ROs[el.id])ROs[el.id].disconnect();
+  const draw=()=>{const W=el.clientWidth,H=el.clientHeight,ml=6,mr=52,mt=12,mb=20;if(!W)return;
+    const ys=pts.map(p=>p[1]),lo=Math.min(...ys)-yr,hi=Math.max(...ys)+yr,t0=parseKey(pts[0][0]).getTime(),t1=Math.max(t0+864e5,parseKey(pts[pts.length-1][0]).getTime());
+    const X=k=>ml+(parseKey(k).getTime()-t0)/(t1-t0)*(W-ml-mr),Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb),last=pts[pts.length-1],lb=k=>parseKey(k).toLocaleDateString("en-IN",{month:"short",year:"numeric"});
+    el.innerHTML='<svg><polyline points="'+pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3" fill="'+col+'"/>').join("")+'<text x="'+(X(last[0])+8)+'" y="'+(Y(last[1])+4)+'" style="fill:var(--ink);font-weight:600">'+last[1].toFixed(dig)+suf+'</text><text x="'+ml+'" y="'+(H-3)+'">'+lb(pts[0][0])+'</text><text x="'+(W-mr)+'" y="'+(H-3)+'" text-anchor="end">'+lb(last[0])+'</text></svg>'};
+  ROs[el.id]=new ResizeObserver(draw);ROs[el.id].observe(el);
+}
+const scanList=()=>Object.keys(S.days).sort().filter(k=>S.days[k].inbody).map(k=>{const r=Object.assign({date:k},S.days[k].inbody);r.lean=(r.w&&r.f)?Math.round(r.w*(1-r.f/100)*10)/10:(r.lk||null);return r});
+const scanLab=k=>parseKey(k).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const chg=(a,b,u,good)=>{if(a==null||b==null)return"";const d=a-b,c=(Math.abs(d)<0.05||good==="none")?"":(good==="down"?(d<0?"var(--leaf)":"var(--chil)"):(d>0?"var(--leaf)":"var(--chil)"));return'<div class="k" style="color:'+(c||"var(--mute)")+'">'+(Math.abs(d)<0.05?"no change":(d>0?"+":"")+d.toFixed(1)+u)+'</div>'};
 function renderInbody(){
-  const scans=Object.keys(S.days).sort().filter(k=>S.days[k].inbody).map(k=>Object.assign({date:k},S.days[k].inbody));
+  const scans=scanList();
   $("ibEmpty").hidden=scans.length>0;$("ibStats").hidden=$("ibFig").hidden=$("ibList").hidden=!scans.length;
   if(!scans.length){$("ibWhen").textContent="";return}
-  const L=scans[scans.length-1],P=scans.length>1?scans[scans.length-2]:null,lab=k=>parseKey(k).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-  $("ibWhen").textContent="Latest scan "+lab(L.date)+(P?" · compared with "+lab(P.date):"");
-  const ch=(a,b,u,good)=>{if(a==null||b==null)return"";const d=a-b,c=(Math.abs(d)<0.05||good==="none")?"":(good==="down"?(d<0?"var(--leaf)":"var(--chil)"):(d>0?"var(--leaf)":"var(--chil)"));return'<div class="k" style="color:'+(c||"var(--mute)")+'">'+(d>0?"+":"")+d.toFixed(1)+u+'</div>'};
-  const st=[["Body fat",L.f!=null?L.f.toFixed(1)+"%":"–",ch(L.f,P&&P.f,"%","down")],["Weight",L.w!=null?L.w.toFixed(1)+" kg":"–",ch(L.w,P&&P.w," kg","none")],["Fat mass",L.fk!=null?L.fk.toFixed(1)+" kg":"–",ch(L.fk,P&&P.fk," kg","down")],
-    L.smm!=null?["Muscle (SMM)",L.smm.toFixed(1)+" kg",ch(L.smm,P&&P.smm," kg","up")]:["Lean mass",L.lk!=null?L.lk.toFixed(1)+" kg":"–",ch(L.lk,P&&P.lk," kg","up")]];
+  const L=scans[scans.length-1],P=scans.length>1?scans[scans.length-2]:null;
+  $("ibWhen").textContent="Latest scan "+scanLab(L.date)+(P?" · compared with "+scanLab(P.date):"");
+  const st=[["Body fat",L.f!=null?L.f.toFixed(1)+"%":"–",chg(L.f,P&&P.f,"%","down")],["Weight",L.w!=null?L.w.toFixed(1)+" kg":"–",chg(L.w,P&&P.w," kg","none")],["Fat mass",L.fk!=null?L.fk.toFixed(1)+" kg":"–",chg(L.fk,P&&P.fk," kg","down")],
+    ["Muscle (SMM)",L.smm!=null?L.smm.toFixed(1)+" kg":"–",L.smm!=null?chg(L.smm,P&&P.smm," kg","up"):'<div class="k">Not sent by Apple Health</div>']];
   $("ibStats").innerHTML=st.map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div>'+s[2]+'</div>').join("");
   const rows=scans.slice(-6).reverse();
-  $("ibList").innerHTML='<div class="r h"><span>Scan</span><span>Weight</span><span>Fat %</span><span>SMM</span></div>'+rows.map(r=>'<div class="r"><span>'+lab(r.date)+'</span><span>'+(r.w!=null?r.w.toFixed(1):"–")+'</span><span>'+(r.f!=null?r.f.toFixed(1):"–")+'</span><span>'+(r.smm!=null?r.smm.toFixed(1):"–")+'</span></div>').join("");
-  const pts=scans.filter(r=>r.f!=null).map(r=>[r.date,r.f]),s=$("ibFig");
-  if(pts.length<2){s.hidden=true;return}
-  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,ml=6,mr=46,mt=12,mb=20;if(!W)return;
-    const ys=pts.map(p=>p[1]),lo=Math.min(...ys)-.5,hi=Math.max(...ys)+.5,t0=parseKey(pts[0][0]).getTime(),t1=Math.max(t0+864e5,parseKey(pts[pts.length-1][0]).getTime());
-    const X=k=>ml+(parseKey(k).getTime()-t0)/(t1-t0)*(W-ml-mr),Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb),last=pts[pts.length-1],lb=k=>parseKey(k).toLocaleDateString("en-IN",{month:"short",year:"2-digit"});
-    s.innerHTML='<svg><polyline points="'+pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")+'" fill="none" stroke="var(--tur)" stroke-width="2.5" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3" fill="var(--tur)"/>').join("")+'<text x="'+(X(last[0])+8)+'" y="'+(Y(last[1])+4)+'" style="fill:var(--ink);font-weight:600">'+last[1].toFixed(1)+'%</text><text x="'+ml+'" y="'+(H-3)+'">'+lb(pts[0][0])+'</text><text x="'+(W-mr)+'" y="'+(H-3)+'" text-anchor="end">'+lb(last[0])+'</text></svg>'};
-  if(window._ibro)window._ibro.disconnect();window._ibro=new ResizeObserver(draw);window._ibro.observe(s);
+  $("ibList").innerHTML='<div class="r h"><span>Scan</span><span>Weight</span><span>Fat %</span><span>Lean</span></div>'+rows.map(r=>'<div class="r"><span>'+scanLab(r.date)+'</span><span>'+(r.w!=null?r.w.toFixed(1):"–")+'</span><span>'+(r.f!=null?r.f.toFixed(1):"–")+'</span><span>'+(r.lean!=null?r.lean.toFixed(1):"–")+'</span></div>').join("");
+  const pts=scans.filter(r=>r.f!=null).map(r=>[r.date,r.f]);
+  $("ibFig").hidden=pts.length<2;if(pts.length>=2)lineChart($("ibFig"),pts,"var(--tur)","%",1,.5);
+}
+function renderLean(){
+  const sc=scanList().filter(r=>r.lean!=null);
+  $("lbBox").hidden=!sc.length;if(!sc.length)return;
+  const L=sc[sc.length-1],P=sc.length>1?sc[sc.length-2]:null,F=sc[0];
+  $("lbNow").innerHTML=L.lean.toFixed(1)+' <span>kg</span>';
+  $("lbWhen").textContent="Scan "+scanLab(L.date);
+  const pct=L.w?(L.lean/L.w*100):null;
+  const st=[["Since last scan",P?(L.lean-P.lean>0?"+":"")+(L.lean-P.lean).toFixed(1)+" kg":"–",P?'<div class="k">vs '+scanLab(P.date)+'</div>':""],
+    ["Since first scan",sc.length>1?(L.lean-F.lean>0?"+":"")+(L.lean-F.lean).toFixed(1)+" kg":"–",sc.length>1?'<div class="k">vs '+scanLab(F.date)+'</div>':""],
+    ["Lean share of weight",pct!=null?pct.toFixed(1)+"%":"–",""],["Highest so far",Math.max(...sc.map(r=>r.lean)).toFixed(1)+" kg",""]];
+  $("lbStats").innerHTML=st.map(s=>{const neg=/^-/.test(s[1]),pos=/^\+/.test(s[1]);return '<div class="stat"><div class="k">'+s[0]+'</div><div class="v" style="color:'+(neg?"var(--chil)":pos?"var(--leaf)":"inherit")+'">'+s[1]+'</div>'+s[2]+'</div>'}).join("");
+  $("lbFig").hidden=sc.length<2;if(sc.length>=2)lineChart($("lbFig"),sc.map(r=>[r.date,r.lean]),"var(--leaf)"," kg",1,.6);
 }
 
 // ---------- Progress
@@ -415,7 +454,7 @@ function drawWeight(){
     s.innerHTML='<svg><polyline points="'+pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")+'" fill="none" stroke="var(--leaf)" stroke-width="2.5" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3" fill="var(--leaf)"/>').join("")+'<text x="'+(X(last[0])+8)+'" y="'+(Y(last[1])+4)+'" style="fill:var(--ink);font-weight:600">'+last[1].toFixed(1)+'</text><text x="'+ml+'" y="'+(H-3)+'">'+lab(pts[0][0])+'</text><text x="'+(W-mr)+'" y="'+(H-3)+'" text-anchor="end">'+lab(last[0])+'</text></svg>'};
   if(wro)wro.disconnect();wro=new ResizeObserver(draw);wro.observe(s);
 }
-function render(){if(S.tab==="today")renderToday();else if(S.tab==="body")renderBody();else renderProg()}
+function render(){if(S.tab==="today")renderToday();else if(S.tab==="body")renderBody();else if(S.tab==="set")renderSync();else renderProg()}
 
 // ---------- editing & storage
 function persist(){LS.set("rt.days",S.days);LS.set("rt.pending",[...S.pending])}
@@ -441,7 +480,7 @@ function setStatus(t,cls){
   if(!cls)cls=!ok?"":S.pending.size?"wait":"ok";
   S.status=[t,cls];renderSync();
 }
-function renderSync(){if(!S.status)return;$("stext").textContent=S.status[0];$("sdot").className="dot "+S.status[1]}
+function renderSync(){if(!S.status)return;$("stext").textContent=S.status[0];$("sdot").className="dot "+S.status[1];$("gdot").className="dot "+S.status[1];$("gdot").hidden=S.status[1]!=="err"&&S.status[1]!=="wait"&&!!S.cfg.url}
 const stamp=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
 async function push(){
   if(!S.cfg.url||!S.cfg.key||!S.pending.size||S.syncing)return;
@@ -490,10 +529,11 @@ $("custForm").addEventListener("submit",e=>{e.preventDefault();
   edit(d=>{d.custom=[...(d.custom||[]),c]});["cName","cK","cP","cC","cF","cFi"].forEach(id=>$(id).value="");});
 ["cName","cK"].forEach(id=>$(id).addEventListener("input",()=>{$("cErr").textContent=""}));
 function show(tab){S.tab=tab;
-  $("vToday").hidden=tab!=="today";$("vBody").hidden=tab!=="body";$("vProg").hidden=tab!=="prog";
-  $("hSeg").hidden=tab!=="today";$("hDate").hidden=tab==="prog";$("hBody").hidden=tab!=="body";$("hProg").hidden=tab!=="prog";
+  $("vToday").hidden=tab!=="today";$("vBody").hidden=tab!=="body";$("vProg").hidden=tab!=="prog";$("vSet").hidden=tab!=="set";
+  $("hSeg").hidden=tab!=="today";$("hDate").hidden=tab==="prog"||tab==="set";$("hBody").hidden=tab!=="body";$("hProg").hidden=tab!=="prog";$("hSet").hidden=tab!=="set";
   [["tabToday","today"],["tabBody","body"],["tabProg","prog"]].forEach(([id,t])=>{if(t===tab)$(id).setAttribute("aria-current","page");else $(id).removeAttribute("aria-current")});
   window.scrollTo(0,0);render()}
+$("openSet").onclick=()=>show("set");$("closeSet").onclick=()=>show("prog");
 $("tabToday").onclick=()=>show("today");$("tabBody").onclick=()=>show("body");$("tabProg").onclick=()=>show("prog");
 $("cal").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;S.cur=b.dataset.k;show("today")};
 $("sUrl").value=S.cfg.url||"";$("sKey").value=S.cfg.key||"";
