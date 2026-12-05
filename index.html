@@ -589,8 +589,13 @@ $("sSave").onclick=async()=>{
 };
 $("sNow").onclick=()=>{setStatus("Syncing…","wait");syncAll()};
 window.addEventListener("online",syncAll);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.cur>today())S.cur=today();render();syncAll()}});
-let lastDay=today();setInterval(()=>{if(today()!==lastDay){if(S.cur===lastDay)S.cur=today();lastDay=today();render()}},60000);
+// Coming back to the app on a new day, or after 30+ minutes away, always lands on today.
+let lastDay=today(),hiddenAt=0;
+function wake(){const t=today();if(t!==lastDay||(hiddenAt&&Date.now()-hiddenAt>30*60000)||S.cur>t){S.cur=t;lastDay=t}hiddenAt=0;render();syncAll()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake();else hiddenAt=Date.now()});
+window.addEventListener("pageshow",e=>{if(e.persisted)wake()});
+window.addEventListener("focus",()=>{if(today()!==lastDay)wake()});
+setInterval(()=>{if(today()!==lastDay){if(S.cur===lastDay)S.cur=today();lastDay=today();render()}},60000);
 
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
