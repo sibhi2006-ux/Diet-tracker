@@ -72,6 +72,38 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .chips button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:7px 11px;font-size:14px;min-height:38px}
 .chips .lab{width:100%;font-size:12px;color:var(--mute);margin-top:4px}
+.ai{margin-top:12px;background:var(--card);border-radius:16px;padding:12px}
+.aih{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+.aih small{font-weight:500;color:var(--mute);font-size:12px}
+#aiLog{display:grid;gap:8px;margin-top:10px}
+#aiLog:empty{display:none}
+.bub{max-width:88%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.35;word-wrap:break-word}
+.bub.u{justify-self:end;background:var(--ink);color:var(--bg);border-bottom-right-radius:6px}
+.bub.u img{display:block;max-width:180px;max-height:180px;border-radius:10px;margin-bottom:6px}
+.bub.a{justify-self:start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:6px;max-width:100%;width:100%}
+.bub.a .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.bub.a .it:first-of-type{margin-top:6px}
+.bub.a .it small{color:var(--mute);font-size:12px}
+.bub.a .it b{white-space:nowrap;text-align:right}
+.bub.a .sum{display:flex;justify-content:space-between;font-weight:700;padding-top:8px;border-top:2px solid var(--line);font-size:14px}
+.bub.a .add{margin-top:10px;width:100%}
+.bub.a .hint{color:var(--mute);font-size:12px;margin-top:6px}
+.dots::after{content:"Estimating…";color:var(--mute)}
+.aiin{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:end;margin-top:10px}
+.aiin textarea{font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none;min-height:44px;max-height:140px;width:100%}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-content:center;color:var(--ink)}
+.ib svg{width:22px;height:22px}
+.ib.go{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.ib:disabled{opacity:.4}
+.aiprev{position:relative;display:inline-block;margin-top:10px}
+.aiprev img{max-width:120px;max-height:120px;border-radius:12px;display:block}
+.aiprev button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:16px}
+.aierr{color:var(--chil);font-size:13px;margin-top:6px}
+.aierr:empty{display:none}
+.aiok{color:var(--leaf);font-size:13px;font-weight:600;margin-top:6px}
+.aiok:empty{display:none}
+details.manual{margin-top:10px}
+details.manual summary{color:var(--mute);font-size:13px;font-weight:600;padding:8px 0;cursor:pointer}
 .form{margin-top:12px;background:var(--card);border-radius:14px;padding:12px;display:grid;gap:8px}
 .form .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .form label{font-size:11px;color:var(--mute);display:grid;gap:2px}
@@ -169,7 +201,18 @@ nav.tabs svg{width:24px;height:24px}
   <div class="meal" id="custBox">
     <div class="mh"><h3 id="custTitle">Off-plan</h3><div class="r" id="custKcal"></div></div>
     <div id="custList"></div>
-    <div class="chips" id="presets"></div>
+    <div class="ai" id="aiBox">
+      <div class="aih">Log a meal with AI <small>· type it, snap it, or both</small></div>
+      <div id="aiLog" aria-live="polite"></div>
+      <div class="aiprev" id="aiPrev" hidden><img id="aiImg" alt="Photo to send"><button type="button" id="aiRm" aria-label="Remove photo">×</button></div>
+      <form class="aiin" id="aiForm" autocomplete="off">
+        <label class="ib" aria-label="Add a photo"><input type="file" accept="image/*" id="aiFile" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></label>
+        <textarea id="aiText" rows="1" maxlength="600" placeholder="What did you eat?"></textarea>
+        <button class="ib go" id="aiSend" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </form>
+      <div class="aierr" id="aiErr"></div><div class="aiok" id="aiOk"></div>
+    </div>
+    <details class="manual"><summary>Or enter the numbers yourself</summary>
     <form class="form" id="custForm" autocomplete="off">
       <label>What did you eat?<input id="cName" placeholder="e.g. Paneer tikka + 2 roti" maxlength="60"></label>
       <div class="row">
@@ -182,6 +225,7 @@ nav.tabs svg{width:24px;height:24px}
       <div class="err" id="cErr"></div>
       <button class="btn" type="submit">Add meal</button>
     </form>
+    </details>
   </div>
 
 </section>
@@ -291,8 +335,6 @@ const PLANS={
 };
 const NIGHT_BUDGET=1600;
 // rough restaurant / drink estimates: name, kcal, protein, carbs, fat, fibre
-const FOOD=[["Tandoori chicken (half)",450,50,6,24,1],["Chicken tikka",320,40,6,14,1],["Grilled chicken/fish",500,45,20,25,3],["Shawarma roll",550,25,50,26,3],["Chicken biryani",1000,35,120,40,4],["Butter chicken",500,30,12,36,2],["Butter naan",300,8,45,10,2],["Roti",120,4,22,2,3],["Pizza slice",280,12,32,11,2],["Burger + fries",1100,35,110,55,6],["Fries",400,5,50,20,4],["Dessert",450,6,60,20,1]];
-const DRINK=[["Spirit + soda (30 ml)",65,0,0,0,0],["Spirit + cola",150,0,21,0,0],["Beer 330 ml",145,1,13,0,0],["Beer 650 ml",280,2,25,0,0],["Strong beer 650 ml",380,3,30,0,0],["Wine glass",125,0,4,0,0],["Cocktail",275,0,30,0,0]];
 const ITEMS={};for(const t in PLANS)for(const [,its] of PLANS[t].meals)for(const it of its)ITEMS[it[0]]=it;
 const MAC=[["p","Protein","g","var(--tur)"],["c","Carbs","g","var(--blue)"],["f","Fat","g","var(--plum)"],["fi","Fibre","g","var(--leaf)"]];
 
@@ -369,8 +411,6 @@ function renderToday(){
   $("custTitle").textContent=soc?"Night out — what you ate":"Off-plan";
   $("custKcal").textContent=t.ck?fmt(t.ck)+" kcal":"";
   $("custList").innerHTML=(d.custom||[]).map((c,i)=>'<div class="cust"><span class="n">'+esc(c.name)+'<small>'+fmt(num(c.k))+' kcal · P '+Math.round(num(c.p))+' · C '+Math.round(num(c.c))+' · F '+Math.round(num(c.f))+' · Fi '+Math.round(num(c.fi))+'</small></span><button class="del" data-del="'+i+'" aria-label="Remove '+esc(c.name)+'">×</button></div>').join("");
-  const chip=(x,i,g)=>'<button type="button" data-g="'+g+'" data-i="'+i+'">'+x[0]+'</button>';
-  $("presets").innerHTML=(soc?'<div class="lab">Food (rough restaurant estimates)</div>'+FOOD.map((x,i)=>chip(x,i,"f")).join("")+'<div class="lab">Drinks</div>'+DRINK.map((x,i)=>chip(x,i,"d")).join(""):'<div class="lab">Quick add</div>'+FOOD.slice(6,12).map((x,i)=>chip(x,i+6,"f")).join("")+DRINK.slice(0,4).map((x,i)=>chip(x,i,"d")).join(""));
 }
 
 // ---------- Body
@@ -559,8 +599,42 @@ $("prev").onclick=()=>{S.cur=addDays(S.cur,-1);render()};
 $("next").onclick=()=>{if(S.cur<today()){S.cur=addDays(S.cur,1);render()}};
 $("trained").onchange=e=>{const v=e.target.checked;edit(d=>{d.trained=v})};
 $("weight").onchange=e=>{const v=Number(e.target.value);edit(d=>{d.weight=v>=40&&v<=150?Math.round(v*10)/10:null})};
-$("presets").onclick=e=>{const b=e.target.closest("button[data-g]");if(!b)return;const x=(b.dataset.g==="f"?FOOD:DRINK)[+b.dataset.i];
-  edit(d=>{d.custom=[...(d.custom||[]),{name:x[0],k:x[1],p:x[2],c:x[3],f:x[4],fi:x[5]}]})};
+// ---------- AI meal logging (via the Sheet script, which holds the OpenAI key)
+const AI={msgs:[],img:null,busy:false};
+function aiRender(){
+  const L=$("aiLog");
+  L.innerHTML=AI.msgs.map((m,i)=>{
+    if(m.role==="user")return '<div class="bub u">'+(m.image?'<img src="'+m.image+'" alt="">':'')+(m.text?esc(m.text):"")+'</div>';
+    const it=m.items||[],sum=k=>it.reduce((a,x)=>a+num(x[k]),0),last=i===AI.msgs.length-1;
+    return '<div class="bub a">'+esc(m.reply||"")+it.map(x=>'<div class="it"><span>'+esc(x.name)+'<small><br>'+esc(x.amount||"")+'</small></span><b>'+fmt(x.kcal)+' kcal<small style="display:block;font-weight:400">P '+Math.round(x.protein)+' · C '+Math.round(x.carbs)+' · F '+Math.round(x.fat)+'</small></b></div>').join("")+
+      (it.length?'<div class="sum"><span>Total</span><span>'+fmt(sum("kcal"))+' kcal · P '+Math.round(sum("protein"))+' g</span></div>'+(last?'<button class="btn add" type="button" data-aiadd>Add to '+(S.cur===today()?"today":"this day")+'</button><div class="hint">Not quite right? Reply with a correction, e.g. "it was a half portion".</div>':''):'')+'</div>'}).join("")+(AI.busy?'<div class="bub a dots"></div>':"");
+  $("aiSend").disabled=AI.busy;
+}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=1024,sc=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",0.72))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("That photo couldn't be opened."))};im.src=u})}
+$("aiFile").onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;$("aiErr").textContent="";
+  try{AI.img=await shrink(f);$("aiImg").src=AI.img;$("aiPrev").hidden=false}catch(err){$("aiErr").textContent=err.message}};
+$("aiRm").onclick=()=>{AI.img=null;$("aiPrev").hidden=true;$("aiImg").removeAttribute("src")};
+$("aiText").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,140)+"px";$("aiErr").textContent=""});
+$("aiText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&window.matchMedia("(pointer:fine)").matches){e.preventDefault();$("aiForm").requestSubmit()}});
+$("aiForm").addEventListener("submit",async e=>{e.preventDefault();if(AI.busy)return;
+  const text=$("aiText").value.trim();$("aiOk").textContent="";
+  if(!text&&!AI.img){$("aiErr").textContent="Type what you ate or add a photo.";return}
+  if(!S.cfg.url||!S.cfg.key){$("aiErr").textContent="Set up Google Sheet sync first (⚙️ on the Progress tab).";return}
+  if(!navigator.onLine){$("aiErr").textContent="You're offline. Try again when you're connected, or enter the numbers yourself below.";return}
+  AI.msgs.push({role:"user",text,image:AI.img});$("aiText").value="";$("aiText").style.height="";AI.img=null;$("aiPrev").hidden=true;
+  AI.busy=true;$("aiErr").textContent="";aiRender();
+  try{
+    const r=await fetch(S.cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:S.cfg.key,ai:{messages:AI.msgs.map(m=>m.role==="user"?{role:"user",text:m.text,image:m.image||undefined}:{role:"assistant",text:JSON.stringify({reply:m.reply,items:m.items})})}})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error==="bad key"?"Sync key doesn't match the Sheet.":(j.error||"The AI didn't answer."));
+    if(!("items" in j))throw new Error("Your Sheet script is out of date. Install Code_v5 and redeploy it as a new version.");
+    AI.msgs.push({role:"assistant",reply:j.reply,items:(j.items||[]).map(x=>({name:String(x.name||"Food").slice(0,50),amount:String(x.amount||"").slice(0,40),kcal:num(x.kcal),protein:num(x.protein),carbs:num(x.carbs),fat:num(x.fat),fibre:num(x.fibre)}))});
+  }catch(err){AI.msgs.pop();$("aiErr").textContent=(err&&err.message&&!/fetch|network|load/i.test(err.message))?err.message:"Couldn't reach the AI. Check your connection and try again.";}
+  AI.busy=false;aiRender()});
+$("aiLog").onclick=e=>{if(!e.target.closest("[data-aiadd]"))return;const m=AI.msgs[AI.msgs.length-1];if(!m||!m.items||!m.items.length)return;
+  const add=m.items.map(x=>({name:(x.name+(x.amount?" ("+x.amount+")":"")).slice(0,60),k:Math.round(x.kcal),p:x.protein,c:x.carbs,f:x.fat,fi:x.fibre}));
+  edit(d=>{d.custom=[...(d.custom||[]),...add]});
+  $("aiOk").textContent="Added "+add.length+" item"+(add.length>1?"s":"")+" · "+fmt(add.reduce((a,x)=>a+x.k,0))+" kcal";AI.msgs=[];aiRender()};
 $("custList").onclick=e=>{const b=e.target.closest("button[data-del]");if(!b)return;const i=+b.dataset.del;edit(d=>{d.custom=(d.custom||[]).filter((_,j)=>j!==i)})};
 $("custForm").addEventListener("submit",e=>{e.preventDefault();
   const name=$("cName").value.trim(),k=num($("cK").value);
